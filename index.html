@@ -1,46 +1,155 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>Pacman</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#070b1d">
+    <meta name="description" content="Pac-Man 3D Space Maze — game arcade Three.js dengan maze, ghost AI, power mode, dan skor.">
+    <title>Pac-Man 3D — Space Maze</title>
+    <link rel="shortcut icon" href="textures/logo.png">
     <link rel="stylesheet" href="style.css">
-    <link rel="shortcut icon" href="textures/logo.png" />
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
 </head>
+<body>
+    <main id="app">
+        <div id="game-container" aria-label="Arena Pac-Man 3D"></div>
+        <div class="scene-vignette" aria-hidden="true"></div>
 
-<body class="bg-primary">
-    <table style="margin-left: 35%;">
-        <tr>
-            <td>
-                <p class="h4"><b>Lives : </b><label id="lives">0</label>|</p>
-            </td>
-            <td>
-                <p class="h4"><b>Remaining Dots : </b><label id="dots">0</label>|</p>
-            </td>
-            <td>
-                <p class="h4"><b>Invicible : </b><label id="invicible">0</label></p>
-            </td>
-        </tr>
-    </table>
-    <button id="help-button" onclick="var dialog = document.getElementById('help-dialog'); dialog.style.display = 'block';">HELP</button>
+        <header class="hud">
+            <div class="brand" aria-label="Pac-Man 3D Space Maze">
+                <img class="brand-mark brand-mark-image" src="textures/pacman.png" alt="" aria-hidden="true">
+                <span class="brand-copy">
+                    <strong>PAC-MAN <em>3D</em></strong>
+                    <small>SPACE MAZE</small>
+                </span>
+            </div>
 
-        <div id="help-dialog" class="dialog">
-            <h2>CONTROLS</h2>
-            <p>WASD: Use W/S to move forward/backward and A/D to turn left/right.</p>
-            <p>Collect all of the dots, don't get caught by ghosts<p>
-            <p>HAVE FUUNNNN!<p>
-            <p><b>&copy; 1772016 1772044 1772046</b></p>
-            <button onclick="var dialog = document.getElementById('help-dialog'); dialog.style.display = 'none';">Close</button>
+            <div class="stats" aria-label="Status permainan">
+                <div class="stat">
+                    <span class="stat-label">Skor</span>
+                    <strong id="score" class="stat-value">000000</strong>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Nyawa</span>
+                    <strong id="lives" class="stat-value lives-value">3</strong>
+                </div>
+                <div class="stat stat-dots">
+                    <span class="stat-label">Sisa dot</span>
+                    <strong id="dots" class="stat-value">0 / 0</strong>
+                </div>
+            </div>
+
+            <nav class="hud-actions" aria-label="Kontrol permainan">
+                <button id="camera-button" class="icon-button" type="button" title="Kamera follow / overview (C)" aria-label="Ubah mode kamera">⌖</button>
+                <button id="pause-button" class="icon-button" type="button" title="Jeda / lanjut (P)" aria-label="Jeda atau lanjutkan permainan">Ⅱ</button>
+                <button id="sound-button" class="icon-button" type="button" title="Aktifkan atau matikan suara" aria-label="Aktifkan atau matikan suara" aria-pressed="true">♪</button>
+                <button id="help-button" class="icon-button" type="button" title="Bantuan" aria-label="Buka bantuan">?</button>
+            </nav>
+        </header>
+
+        <aside class="mission-panel" aria-label="Misi">
+            <span class="panel-kicker">MISI / 01</span>
+            <h2>Bersihkan maze.</h2>
+            <p>Kumpulkan semua dot sebelum ghost menangkapmu.</p>
+            <div class="power-readout">
+                <div class="power-readout-heading">
+                    <span>POWER MODE</span>
+                    <strong id="power-status">Siap</strong>
+                </div>
+                <div class="power-track" aria-hidden="true"><span id="power-bar"></span></div>
+            </div>
+            <div id="game-status" class="game-status" role="status" aria-live="polite">Tekan Main untuk mulai</div>
+        </aside>
+
+        <aside class="minimap-panel" aria-label="Mini map maze">
+            <div class="minimap-heading"><span>MINIMAP</span><small>LIVE</small></div>
+            <canvas id="minimap" width="280" height="310" aria-label="Posisi Pac-Man, ghost, dan sisa dot"></canvas>
+        </aside>
+
+        <div class="controls-hint" aria-label="Panduan kontrol cepat">
+            <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> gerak</span>
+            <span><kbd>P</kbd> jeda</span>
+            <span><kbd>R</kbd> ulang</span>
+            <span><kbd>C</kbd> kamera</span>
         </div>
+
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+        <div id="mobile-controls" class="mobile-controls" aria-label="Kontrol arah">
+            <button type="button" data-direction="up" class="direction-button direction-up" aria-label="Gerak ke atas">↑</button>
+            <button type="button" data-direction="left" class="direction-button direction-left" aria-label="Gerak ke kiri">←</button>
+            <button type="button" data-direction="down" class="direction-button direction-down" aria-label="Gerak ke bawah">↓</button>
+            <button type="button" data-direction="right" class="direction-button direction-right" aria-label="Gerak ke kanan">→</button>
+        </div>
+
+        <section id="start-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+            <div class="overlay-card start-card">
+                <span class="panel-kicker">ARCADE EXPERIENCE / 01</span>
+                <h1 id="start-title">PAC-MAN <span>3D</span></h1>
+                <p class="overlay-lead">Jelajahi maze antarbintang. Makan semua dot, hindari ghost, dan aktifkan power mode.</p>
+                <div class="start-controls">
+                    <div><kbd>WASD</kbd><span>Atau panah untuk bergerak</span></div>
+                    <div><kbd>P</kbd><span>Jeda / lanjut</span></div>
+                    <div><kbd>R</kbd><span>Main ulang</span></div>
+                    <div><kbd>C</kbd><span>Kamera follow / overview</span></div>
+                </div>
+                <button id="start-button" class="primary-button" type="button"><span>Main sekarang</span><b aria-hidden="true">→</b></button>
+                <p class="micro-copy">Keyboard, mouse, dan touch friendly.<br><span class="author-names">Nicolavickh Yohanes · Roy Parsaoran · Ariyanto Sani</span></p>
+            </div>
+        </section>
+
+        <section id="pause-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+            <div class="overlay-card compact-card">
+                <span class="panel-kicker">GAME PAUSED</span>
+                <h1 id="pause-title">Jeda sejenak.</h1>
+                <p class="overlay-lead">Maze menunggu. Ambil napas, lalu lanjutkan petualanganmu.</p>
+                <div class="button-row">
+                    <button id="resume-button" class="primary-button" type="button">Lanjut <b aria-hidden="true">→</b></button>
+                    <button id="pause-restart-button" class="secondary-button" type="button">Ulang</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="end-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+            <div class="overlay-card compact-card">
+                <span id="end-kicker" class="panel-kicker">LEVEL COMPLETE</span>
+                <h1 id="end-title">Maze bersih!</h1>
+                <p id="end-message" class="overlay-lead">Kamu berhasil membersihkan semua dot.</p>
+                <div class="final-score"><span>SKOR AKHIR</span><strong id="end-score">000000</strong></div>
+                <button id="restart-button" class="primary-button" type="button">Main lagi <b aria-hidden="true">↻</b></button>
+            </div>
+        </section>
+
+        <section id="help-screen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+            <div class="overlay-card help-card">
+                <button id="close-help-button" class="close-button" type="button" aria-label="Tutup bantuan">×</button>
+                <span class="panel-kicker">HOW TO PLAY</span>
+                <h1 id="help-title">Panduan main</h1>
+                <div class="help-grid">
+                    <div><span class="help-number">01</span><h3>Gerak</h3><p>Gunakan <kbd>WASD</kbd> atau tombol panah. Arah yang ditekan akan diantisipasi di persimpangan.</p></div>
+                    <div><span class="help-number">02</span><h3>Dot & power</h3><p>Setiap dot menambah skor. Power pellet membuat ghost berwarna biru dan bisa dimakan.</p></div>
+                    <div><span class="help-number">03</span><h3>Ghost</h3><p>Hindari ghost saat normal. Saat power mode aktif, sentuh ghost untuk mendapat 200 poin atau lebih.</p></div>
+                    <div><span class="help-number">04</span><h3>Nyawa</h3><p>Kamu punya 3 nyawa. Kumpulkan semua dot untuk menyelesaikan maze.</p></div>
+                </div>
+                <div class="author-credits">
+                    <span class="panel-kicker">AUTHOR / TIM</span>
+                    <p>Nicolavickh Yohanes (1772016) · Roy Parsaoran (1772044) · Ariyanto Sani (1772046)</p>
+                </div>
+                <button id="help-done-button" class="primary-button" type="button">Mengerti, lanjut <b aria-hidden="true">→</b></button>
+            </div>
+        </section>
+
+        <noscript><div class="noscript-message">Aktifkan JavaScript untuk memainkan Pac-Man 3D.</div></noscript>
+    </main>
+
+    <script src="three.js"></script>
+    <script src="GLTFLoader.js"></script>
+    <script src="MTLLoader.js"></script>
+    <script src="OBJLoader.js"></script>
+    <script src="js/core/game.js"></script>
+    <script src="js/audio/sound-manager.js"></script>
+    <script src="js/ui/hud.js"></script>
+    <script src="js/ui/minimap.js"></script>
+    <script src="js/render/scene.js"></script>
+    <script src="js/app.js"></script>
 </body>
-
 </html>
-<script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.12.9/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
-<script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
-
-<script src="three.js"></script>
-<script src="gsap.js"></script>
-<script src="GLTFLoader.js"></script>
-<script src="js/main.js"></script>

@@ -1,0 +1,19 @@
+{
+  "name": "tubes-threejs-pacman",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Pac-Man 3D Space Maze built with Three.js",
+  "scripts": {
+    "start": "npx --yes serve . -l 8000",
+    "check": "node --check js/core/game.js && node --check js/render/scene.js && node --check js/ui/hud.js && node --check js/ui/minimap.js && node --check js/audio/sound-manager.js && node --check js/app.js",
+    "test": "node tests/game.test.js",
+    "test:browser": "playwright test tests/browser.spec.js --workers=1"
+  },
+  "dependencies": {
+    "gsap": "3.2.6",
+    "three": "0.116.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
